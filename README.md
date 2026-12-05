@@ -61,6 +61,6 @@ python src/phase3_analysis.py
 python src/build_phase3_pdf.py
 ```
 
-Open [the executed Phase 3 notebook](notebooks/03_phase3_inference.ipynb) to review the tables and figures, or choose **Run All** with the project Python kernel to regenerate them. The analysis writes aggregate results to [the report tables folder](reports/phase3/tables/) and plots to [the Phase 3 figures folder](figures/phase3/). The [integrated report](reports/phase3.pdf) covers Tasks 3.1–3.9 and Path A1–A3.
+Open [the executed Phase 3 notebook](notebooks/03_phase3_inference.ipynb) to review the tables and figures, or choose **Run All** with the project Python kernel to regenerate them. The analysis writes aggregate results to [the report tables folder](reports/phase3/tables/) and plots to [the Phase 3 figures folder](figures/phase3/). The [integrated report](reports/phase3.pdf) covers Tasks 3.1–3.9 and Path A1–A3. Its opening page maps every course item to the report page. The age comparison includes a classical one-way ANOVA as a classroom calculation alongside the survey Wald test.
 
 The inference uses the `WTDRD1` dietary weight, masked strata and PSUs, and Taylor linearization for the main confidence intervals and tests. The estimates use outcome-specific complete-response domains within the positive-weight sampling frame. The bootstrap resamples PSUs within each stratum with a fixed seed.

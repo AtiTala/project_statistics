@@ -215,11 +215,14 @@ def main() -> None:
     age_labels = ["20-39", "40-59", "60+"]
     age_results = [design.estimate("weekday", valid & data["age_band"].eq(label)) for label in age_labels]
     age_rows = []
-    for label, result in zip(age_labels, age_results):
-        values = data.loc[valid & data["age_band"].eq(label), "weekday"].dropna()
-        q1, median, q3 = values.quantile([0.25, 0.5, 0.75])
+    age_samples = [
+        data.loc[valid & data["age_band"].eq(label), "weekday"].dropna().to_numpy(dtype=float)
+        for label in age_labels
+    ]
+    for label, result, values in zip(age_labels, age_results, age_samples):
+        q1, median, q3 = np.quantile(values, [0.25, 0.5, 0.75])
         age_rows.append({"age_band": label, "n": result["n"], **point_interval(design, result),
-                         "raw_sd": values.std(), "raw_q1": q1, "raw_median": median, "raw_q3": q3})
+                         "raw_mean": values.mean(), "raw_sd": values.std(ddof=1), "raw_q1": q1, "raw_median": median, "raw_q3": q3})
     pd.DataFrame(age_rows).to_csv(TABLES / "age_group_means.csv", index=False)
     first, second, third = age_results
     contrasts = np.array([second["estimate"] - first["estimate"], third["estimate"] - first["estimate"]])
@@ -241,15 +244,40 @@ def main() -> None:
                           "adjusted_p": min(1.0, 3 * row["p"]), "ci_level": 1 - ALPHA / 3})
     pd.DataFrame(age_pairs).to_csv(TABLES / "age_pairwise_tests.csv", index=False)
 
-    make_figures(data, comparisons, p_all, short_all["estimate"], rr_draws, rr, age_rows)
+    classical_age_anova(age_samples)
+    make_figures(comparisons, p_all, short_all["estimate"], rr_draws, rr, age_rows, age_samples)
     print(estimates.to_string(index=False))
     print(comparisons.to_string(index=False))
     print(f"Age Wald test: F(2, {df}) = {f_stat:.4f}, p = {p_age:.6g}")
     print(f"Results saved to {TABLES} and {FIGURES}")
 
 
-def make_figures(data, comparisons, bootstrap_proportions, observed_proportion,
-                 bootstrap_ratios, observed_ratio, age_rows) -> None:
+def classical_age_anova(groups: list[np.ndarray]) -> None:
+    """Compare the survey result with the textbook one-way ANOVA calculation."""
+    f_stat, nominal_p = stats.f_oneway(*groups)
+    combined = np.concatenate(groups)
+    residuals = np.concatenate([group - group.mean() for group in groups])
+    total_ss = float(np.sum((combined - combined.mean()) ** 2))
+    within_ss = float(np.sum(residuals ** 2))
+    pd.DataFrame([{
+        "test": "Unweighted textbook ANOVA (classroom comparison)",
+        "n": len(combined), "F": float(f_stat), "df1": len(groups) - 1,
+        "df2": len(combined) - len(groups), "nominal_p_assuming_iid": float(nominal_p),
+        "eta_squared": (total_ss - within_ss) / total_ss,
+    }]).to_csv(TABLES / "age_classical_anova.csv", index=False)
+
+    (theoretical, ordered), (slope, intercept, _) = stats.probplot(residuals, dist="norm")
+    fig, ax = plt.subplots(figsize=(7.4, 3.1), layout="constrained")
+    ax.scatter(theoretical, ordered, s=6, alpha=0.25, color="#28778e")
+    ax.plot(theoretical, slope * theoretical + intercept, color="#a63726", lw=1.5)
+    ax.set(title="Normal Q-Q plot of unweighted age-group residuals",
+           xlabel="Theoretical standard normal quantile", ylabel="Ordered residual (hours)")
+    fig.savefig(FIGURES / "05_age_anova_residuals.png", dpi=170)
+    plt.close(fig)
+
+
+def make_figures(comparisons, bootstrap_proportions, observed_proportion,
+                 bootstrap_ratios, observed_ratio, age_rows, age_samples) -> None:
     fig, ax = plt.subplots(figsize=(7.4, 3.35), layout="constrained")
     ax.hist(100 * bootstrap_proportions, bins=32, color="#28778e", edgecolor="white", linewidth=0.4)
     ax.axvline(100 * observed_proportion, color="#a63726", lw=2, label="Observed weighted estimate")
@@ -287,8 +315,7 @@ def make_figures(data, comparisons, bootstrap_proportions, observed_proportion,
     errors = np.array([[r["estimate"] - r["lower"] for r in age_rows],
                        [r["upper"] - r["estimate"] for r in age_rows]])
     fig, (left, right) = plt.subplots(1, 2, figsize=(7.4, 3.1), layout="constrained")
-    raw = [data.loc[data["adult_valid_use"] & data["age_band"].eq(label), "weekday"].dropna() for label in labels]
-    left.boxplot(raw, tick_labels=labels, widths=0.52, flierprops={"markersize": 2, "alpha": 0.35})
+    left.boxplot(age_samples, tick_labels=labels, widths=0.52, flierprops={"markersize": 2, "alpha": 0.35})
     left.set(title="Unweighted observed durations", xlabel="Age band (years)", ylabel="Weekday sleep (hours)")
     right.errorbar(range(3), estimate, yerr=errors, fmt="o", capsize=4, color="#21596d")
     right.set(xticks=range(3), xticklabels=labels, title="Weighted means and 95% CIs",
