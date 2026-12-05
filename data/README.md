@@ -52,3 +52,7 @@ Raw `.xpt` files should remain unchanged and local. They are excluded from Git b
 - [Product information (`DSPI`)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm)
 - [Ingredient information (`DSII`)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm)
 - [Blend information (`DSBI`)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm)
+
+## Rebuild Phase 3 inference
+
+Run `python src/phase3_analysis.py` from the project root with the three participant XPT files above. The script starts from positive-weight `DSQTOT_L` records and left joins demographics and sleep by `SEQN`. It keeps all positive-weight rows to define the survey design, then uses outcome-specific adult domains for estimates. The aggregate CSVs in `reports/phase3/tables/` include the eligibility counts and can be shared with the report. Raw records stay local.

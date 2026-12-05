@@ -51,3 +51,16 @@ python src/build_phase2_pdf.py
 Alternatively, open `notebooks/02_phase2_probability.ipynb` in VS Code, select the project `.venv` Python kernel, and choose **Run All** to rebuild the tables and four figures and review them together. The PDF builder reads the English source sections in `reports/phase2/` and the figures in `figures/phase2/`. The raw XPT files remain unchanged, and generated CSV files stay outside Git.
 
 The Phase 2 probability calculations use one adult per row and distinguish unweighted sample proportions from `WTDRD1`-weighted point estimates. The numeric sleep summaries omit the two NHANES grouped endpoint codes, while the binary under-7-hour event uses them correctly. The report documents denominators, model assumptions, and limits for each calculation; Phase 2 makes no formal significance or causal claim.
+
+## Reproduce Phase 3
+
+Use the project Python environment, install `requirements.txt` (Phase 3 adds SciPy), and place `DEMO_L.xpt`, `SLQ_L.xpt`, and `DSQTOT_L.xpt` directly in `data/`. From the project root, run:
+
+```sh
+python src/phase3_analysis.py
+python src/build_phase3_pdf.py
+```
+
+Open [the executed Phase 3 notebook](notebooks/03_phase3_inference.ipynb) to review the tables and figures, or choose **Run All** with the project Python kernel to regenerate them. The analysis writes aggregate results to [the report tables folder](reports/phase3/tables/) and plots to [the Phase 3 figures folder](figures/phase3/). The [integrated report](reports/phase3.pdf) covers Tasks 3.1–3.9 and Path A1–A3.
+
+The inference uses the `WTDRD1` dietary weight, masked strata and PSUs, and Taylor linearization for the main confidence intervals and tests. The estimates use outcome-specific complete-response domains within the positive-weight sampling frame. The bootstrap resamples PSUs within each stratum with a fixed seed.

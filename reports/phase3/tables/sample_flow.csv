@@ -1,0 +1,9 @@
+stage,n
+Positive-weight dietary component records,6754
+Positive-weight adults age 20+,4798
+Adults with valid yes/no supplement status,4775
+Adults with classifiable weekday short sleep,4737
+Adults with exact weekday duration,4699
+Adults with exact weekend duration,4690
+Masked strata,15
+Masked PSUs,30
