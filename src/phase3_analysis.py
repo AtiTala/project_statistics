@@ -266,10 +266,13 @@ def classical_age_anova(groups: list[np.ndarray]) -> None:
         "eta_squared": (total_ss - within_ss) / total_ss,
     }]).to_csv(TABLES / "age_classical_anova.csv", index=False)
 
-    (theoretical, ordered), (slope, intercept, _) = stats.probplot(residuals, dist="norm")
+    (theoretical, ordered), fit = stats.probplot(residuals, dist="norm", fit=True)
+    quantiles = np.asarray(theoretical, dtype=np.float64)
+    coefficients = np.asarray(fit[:2], dtype=np.float64)
+    reference_line = np.polyval(coefficients, quantiles)
     fig, ax = plt.subplots(figsize=(7.4, 3.1), layout="constrained")
-    ax.scatter(theoretical, ordered, s=6, alpha=0.25, color="#28778e")
-    ax.plot(theoretical, slope * theoretical + intercept, color="#a63726", lw=1.5)
+    ax.scatter(quantiles, ordered, s=6, alpha=0.25, color="#28778e")
+    ax.plot(quantiles, reference_line, color="#a63726", lw=1.5)
     ax.set(title="Normal Q-Q plot of unweighted age-group residuals",
            xlabel="Theoretical standard normal quantile", ylabel="Ordered residual (hours)")
     fig.savefig(FIGURES / "05_age_anova_residuals.png", dpi=170)
